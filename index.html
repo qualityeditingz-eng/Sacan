@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Strip Scanner</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <style>
+    body {
+      background: black;
+      color: white;
+      text-align: center;
+      font-family: Arial;
+    }
+
+    .camera-container {
+      position: relative;
+      width: 320px;
+      margin: auto;
+      margin-top: 20px;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    /* 🔥 Horizontal scanning strip */
+    .scan-strip {
+      position: absolute;
+      top: 40%;
+      left: 0;
+      width: 100%;
+      height: 60px;
+      border-top: 2px solid red;
+      border-bottom: 2px solid red;
+      background: rgba(255, 0, 0, 0.1);
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 20px;
+      font-size: 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+      color: lightgreen;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🔴 Scan Code in Strip</h2>
+
+<div class="camera-container">
+  <video id="video" autoplay playsinline></video>
+  <div class="scan-strip"></div>
+</div>
+
+<button onclick="capture()">📸 Scan</button>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<div id="result">Waiting...</div>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+
+// Start back camera
+navigator.mediaDevices.getUserMedia({
+  video: { facingMode: "environment" }
+})
+.then(stream => {
+  video.srcObject = stream;
+});
+
+// Your codes
+const codes = {
+  "2J3G": "🔥 DO 300 JUMPING JACKS EVERY DAY 🔥",
+  "A1B2": "💧 DRINK WATER NOW",
+  "X9Y8": "📚 STUDY FOR 1 HOUR"
+};
+
+function capture() {
+  const ctx = canvas.getContext("2d");
+
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+
+  // 🔥 Crop ONLY horizontal strip
+  const stripHeight = h * 0.2; // 20% height
+  const startY = (h - stripHeight) / 2;
+
+  canvas.width = w;
+  canvas.height = stripHeight;
+
+  ctx.drawImage(video, 0, startY, w, stripHeight, 0, 0, w, stripHeight);
+
+  document.getElementById("result").innerText = "⏳ Scanning...";
+
+  Tesseract.recognize(canvas, 'eng', {
+    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  }).then(({ data }) => {
+
+    let text = data.text.toUpperCase();
+
+    let cleaned = text.replace(/[^A-Z0-9]/g, "");
+
+    // 🔥 Fix common mistakes
+    cleaned = cleaned
+      .replace(/Z/g, "2")
+      .replace(/O/g, "0")
+      .replace(/I/g, "1")
+      .replace(/S/g, "5");
+
+    console.log("Detected:", cleaned);
+
+    let match = cleaned.match(/[0-9][A-Z][0-9][A-Z]/);
+
+    if (match) {
+      let code = match[0];
+
+      if (codes[code]) {
+        document.getElementById("result").innerText = codes[code];
+      } else {
+        document.getElementById("result").innerText =
+          "❌ Unknown code: " + code;
+      }
+    } else {
+      document.getElementById("result").innerText =
+        "❌ No valid code detected";
+    }
+
+  });
+}
+</script>
+
+</body>
+</html>
